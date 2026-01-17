@@ -23,7 +23,7 @@ Build Quickstart
 For non-Windows system,
 
 ```bash
-cmake -B -D SIMDJSON_DEVELOPER_MODE=ON ..
+cmake -B build -D SIMDJSON_DEVELOPER_MODE=ON .
 cmake --build build
 ctest --test-dir build
 ```

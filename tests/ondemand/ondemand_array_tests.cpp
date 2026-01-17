@@ -853,6 +853,123 @@ namespace array_tests {
 
 #endif // SIMDJSON_EXCEPTIONS
 
+  // Tests for std::advance with array iterators
+  bool array_iterator_std_advance_basic_test() {
+    TEST_START();
+    auto json = R"([10, 20, 30, 40, 50])"_padded;
+    SUBTEST("advance_by_index", test_ondemand_doc(json, [&](auto doc_result) {
+      ondemand::array array;
+      ASSERT_SUCCESS(doc_result.get_array().get(array));
+
+      auto it = array.begin();
+      std::advance(it, 2);  // Advance to index 2
+
+      int64_t val;
+      ASSERT_SUCCESS((*it).get_int64().get(val));
+      ASSERT_EQUAL(val, 30);
+      return true;
+    }));
+    TEST_SUCCEED();
+  }
+
+  bool array_iterator_std_advance_to_end_test() {
+    TEST_START();
+    auto json = R"([1, 2, 3])"_padded;
+    SUBTEST("advance_to_end", test_ondemand_doc(json, [&](auto doc_result) {
+      ondemand::array array;
+      ASSERT_SUCCESS(doc_result.get_array().get(array));
+
+      auto it = array.begin();
+      auto end = array.end();
+      std::advance(it, 3);
+
+      ASSERT_TRUE(it == end);
+      return true;
+    }));
+    TEST_SUCCEED();
+  }
+
+  bool array_iterator_std_advance_zero_test() {
+    TEST_START();
+    auto json = R"([100, 200])"_padded;
+    SUBTEST("advance_by_zero", test_ondemand_doc(json, [&](auto doc_result) {
+      ondemand::array array;
+      ASSERT_SUCCESS(doc_result.get_array().get(array));
+
+      auto it = array.begin();
+      std::advance(it, 0);
+
+      int64_t val;
+      ASSERT_SUCCESS((*it).get_int64().get(val));
+      ASSERT_EQUAL(val, 100);
+      return true;
+    }));
+    TEST_SUCCEED();
+  }
+
+  bool array_iterator_traits_verification_test() {
+    TEST_START();
+
+    // Verify base iterator traits
+    using base_traits = std::iterator_traits<ondemand::array_iterator>;
+    static_assert(std::is_same<base_traits::iterator_category, std::input_iterator_tag>::value,
+                  "array_iterator should be input_iterator_tag");
+    static_assert(std::is_same<base_traits::difference_type, std::ptrdiff_t>::value,
+                  "difference_type should be ptrdiff_t");
+
+    // Verify simdjson_result wrapper traits
+    using result_traits = std::iterator_traits<simdjson_result<ondemand::array_iterator>>;
+    static_assert(std::is_same<result_traits::iterator_category, std::input_iterator_tag>::value,
+                  "simdjson_result wrapper should be input_iterator_tag");
+    static_assert(std::is_same<result_traits::difference_type, std::ptrdiff_t>::value,
+                  "wrapper difference_type should be ptrdiff_t");
+
+    TEST_SUCCEED();
+  }
+
+  bool object_iterator_std_advance_test() {
+    TEST_START();
+    auto json = R"({"a":1,"b":2,"c":3,"d":4})"_padded;
+    SUBTEST("object_advance", test_ondemand_doc(json, [&](auto doc_result) {
+      ondemand::object obj;
+      ASSERT_SUCCESS(doc_result.get_object().get(obj));
+
+      auto it = obj.begin();
+      auto end = obj.end();
+
+      // std::advance compiles and works - verify it by advancing
+      // Note: ondemand iterators are forward-only streaming iterators,
+      // so we verify advance works without accessing consumed fields
+      std::advance(it, 2);  // Advance to third field
+
+      // Verify we haven't reached the end yet
+      ASSERT_FALSE(it == end);
+
+      return true;
+    }));
+    TEST_SUCCEED();
+  }
+
+  bool object_iterator_traits_verification_test() {
+    TEST_START();
+
+    // Verify base iterator traits
+    using base_traits = std::iterator_traits<ondemand::object_iterator>;
+    static_assert(std::is_same<base_traits::iterator_category, std::input_iterator_tag>::value,
+                  "object_iterator should be input_iterator_tag");
+    static_assert(std::is_same<base_traits::difference_type, std::ptrdiff_t>::value,
+                  "difference_type should be ptrdiff_t");
+
+    // Verify simdjson_result wrapper traits
+    using result_traits = std::iterator_traits<simdjson_result<ondemand::object_iterator>>;
+    static_assert(std::is_same<result_traits::iterator_category, std::input_iterator_tag>::value,
+                  "simdjson_result wrapper should be input_iterator_tag");
+    static_assert(std::is_same<result_traits::difference_type, std::ptrdiff_t>::value,
+                  "wrapper difference_type should be ptrdiff_t");
+
+    TEST_SUCCEED();
+  }
+
   bool run() {
     return
            document_is_array_treated_as_object() &&
@@ -877,6 +994,12 @@ namespace array_tests {
            empty_rewind_convoluted_with_exceptions() &&
            iterate_array_exception() &&
 #endif // SIMDJSON_EXCEPTIONS
+           array_iterator_std_advance_basic_test() &&
+           array_iterator_std_advance_to_end_test() &&
+           array_iterator_std_advance_zero_test() &&
+           array_iterator_traits_verification_test() &&
+           object_iterator_std_advance_test() &&
+           object_iterator_traits_verification_test() &&
            true;
   }
 
