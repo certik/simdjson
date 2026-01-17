@@ -13,6 +13,12 @@ namespace ondemand {
 
 class object_iterator {
 public:
+  using value_type = simdjson_result<field>;
+  using difference_type = std::ptrdiff_t;
+  using pointer = void;
+  using reference = simdjson_result<field>;
+  using iterator_category = std::input_iterator_tag;
+
   /**
    * Create a new invalid object_iterator.
    *
@@ -42,6 +48,7 @@ private:
    * is first used, and never changes afterwards.
    */
   value_iterator iter{};
+  bool at_value{false};
 
   simdjson_inline object_iterator(const value_iterator &iter) noexcept;
   friend struct simdjson_result<object_iterator>;
@@ -57,6 +64,12 @@ namespace simdjson {
 template<>
 struct simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::object_iterator> : public SIMDJSON_IMPLEMENTATION::implementation_simdjson_result_base<SIMDJSON_IMPLEMENTATION::ondemand::object_iterator> {
 public:
+  using value_type = simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::field>;
+  using difference_type = std::ptrdiff_t;
+  using pointer = void;
+  using reference = simdjson_result<SIMDJSON_IMPLEMENTATION::ondemand::field>;
+  using iterator_category = std::input_iterator_tag;
+
   simdjson_inline simdjson_result(SIMDJSON_IMPLEMENTATION::ondemand::object_iterator &&value) noexcept; ///< @private
   simdjson_inline simdjson_result(error_code error) noexcept; ///< @private
   simdjson_inline simdjson_result() noexcept = default;

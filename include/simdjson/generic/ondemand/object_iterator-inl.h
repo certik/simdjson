@@ -27,6 +27,7 @@ simdjson_inline simdjson_result<field> object_iterator::operator*() noexcept {
   // TODO this is a safety rail ... users should exit loops as soon as they receive an error.
   // Nonetheless, let's see if performance is OK with this if statement--the compiler may give it to us for free.
   if (result.error()) { iter.abandon(); }
+  else { at_value = true; }
   return result;
 }
 simdjson_inline bool object_iterator::operator==(const object_iterator &other) const noexcept {
@@ -44,10 +45,16 @@ simdjson_inline object_iterator &object_iterator::operator++() noexcept {
   if (!iter.is_open()) { return *this; } // Iterator will be released if there is an error
 
   simdjson_unused error_code error;
+  if (!at_value) {
+    raw_json_string key;
+    if ((error = iter.field_key().get(key))) { return *this; }
+    if ((error = iter.field_value())) { return *this; }
+  }
   if ((error = iter.skip_child() )) { return *this; }
 
   simdjson_unused bool has_value;
   if ((error = iter.has_next_field().get(has_value) )) { return *this; };
+  at_value = false;
   return *this;
 }
 SIMDJSON_POP_DISABLE_WARNINGS
